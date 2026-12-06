@@ -1,0 +1,10 @@
+import {mkdirSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
+import {assets} from './assets.mjs';
+const order=['engine','records','office','pdf-fonts','report','store','secrets','integrations','worker'];
+mkdirSync('dist/server',{recursive:true});mkdirSync('dist/.openai',{recursive:true});
+const manifest='.openai/hosting.json';
+copyFileSync(manifest,'dist/.openai/hosting.json');
+const src=order.map(name=>readFileSync('src/'+name+'.mjs','utf8').replace(/^import .*?;\r?\n/gm,'').replace(/^export /gm,'')).join('\n\n');
+const entries=JSON.stringify(assets({encode:true}));
+const buffer=src+'\nconst embedded='+entries+';\nconst resources=Object.fromEntries(Object.entries(embedded).map(([k,[type,body,binary]])=>[k,[type,binary?Uint8Array.from(atob(body),c=>c.charCodeAt(0)):body]]));\nexport default createWorker(resources);\n';
+writeFileSync('dist/server/index.js',buffer);console.log('CarbonFlow Worker build:',Buffer.byteLength(buffer),'bytes');
